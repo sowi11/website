@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyForge — Interactive Reviewer & Flashcard Studio</title>
+  <link rel="stylesheet" href="revstyle.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="logo">📚 <span>StudyForge</span></div>
+      <div class="pomodoro-bar">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">⏱️ Focus Timer:</span>
+        <span class="pomo-time" id="pomoDisplay">25:00</span>
+        <button class="small" onclick="togglePomodoro()" id="pomoBtn">Start</button>
+        <button class="small secondary" onclick="resetPomodoro()">Reset</button>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+      <h1>Test Your <span style="color:#a78bfa;">Knowledge</span></h1>
+      <p>Create your own reviewer deck below to practice with flashcards, quizzes, and timed matching games.</p>
+    </section>
+
+    <!-- Subject Categories -->
+    <div class="deck-bar" id="deckBar"></div>
+
+    <!-- Mode Navigation -->
+    <div class="tabs" id="modeTabs">
+      <button class="tab-btn" id="tab-flashcards" onclick="switchMode('flashcards', this)">🗂️ Flashcards</button>
+      <button class="tab-btn" id="tab-quiz" onclick="switchMode('quiz', this)">🎯 Multiple-Choice Quiz</button>
+      <button class="tab-btn" id="tab-match" onclick="switchMode('match', this)">⚡ Match-the-Pairs</button>
+      <button class="tab-btn active" id="tab-create" onclick="switchMode('create', this)">➕ Create Deck</button>
+    </div>
+
+    <!-- Empty State Banner (shown when 0 decks exist) -->
+    <section id="emptyStateBanner" class="card" style="text-align: center;">
+      <h3 style="margin-bottom: 8px;">No Decks Yet</h3>
+      <p style="color: var(--text-muted);">Add your first subject deck using the form below to unlock Flashcards, Quizzes, and Match-the-Pairs!</p>
+    </section>
+
+    <!-- MODE 1: Flashcards -->
+    <section id="mode-flashcards" class="card mode-panel hidden">
+      <div class="controls-row" style="margin-top: 0;">
+        <span id="cardCounter" style="color: var(--text-muted); font-weight: 600;">Card 1 of 1</span>
+        <div style="display: flex; gap: 8px;">
+          <button class="small secondary" onclick="shuffleDeck()">🔀 Shuffle</button>
+          <button class="small secondary" onclick="toggleMastered()" id="masterBtn">☆ Mark Mastered</button>
+        </div>
+      </div>
+
+      <div class="flashcard-scene" onclick="flipCard()">
+        <div class="flashcard-inner" id="flashcardInner">
+          <div class="flashcard-face">
+            <div class="face-label">TERM / QUESTION (Click to flip)</div>
+            <div class="face-text" id="cardFront"></div>
+          </div>
+          <div class="flashcard-face flashcard-back">
+            <div class="face-label">DEFINITION / ANSWER</div>
+            <div class="face-text" id="cardBack"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="secondary" onclick="prevCard()">← Previous</button>
+        <span id="masteredCount" style="font-size: 0.85rem; color: #4ade80;">Mastered: 0</span>
+        <button onclick="nextCard()">Next →</button>
+      </div>
+    </section>
+
+    <!-- MODE 2: Multiple-Choice Quiz -->
+    <section id="mode-quiz" class="card mode-panel hidden">
+      <div id="quizActive">
+        <div class="controls-row" style="margin-top: 0; margin-bottom: 16px;">
+          <span id="quizProgress" style="font-weight: 600;">Question 1</span>
+          <span id="quizScore" style="color: #38bdf8; font-weight: 700;">Score: 0</span>
+        </div>
+        <h3 id="quizPrompt" style="margin-bottom: 16px;"></h3>
+        <div id="quizOptions"></div>
+        <button id="quizNextBtn" class="hidden" style="margin-top: 14px;" onclick="nextQuizQuestion()">Next Question →</button>
+      </div>
+
+      <div id="quizSummary" class="hidden">
+        <h2 id="finalScoreText" style="margin-bottom: 8px;"></h2>
+        <p style="color: var(--text-muted); margin-bottom: 16px;">Review your answers and explanations below:</p>
+        <div id="reviewBreakdown"></div>
+        <button style="margin-top: 14px;" onclick="startQuiz()">🔄 Retake Quiz</button>
+      </div>
+    </section>
+
+    <!-- MODE 3: Match-the-Pairs -->
+    <section id="mode-match" class="card mode-panel hidden">
+      <div class="controls-row" style="margin-top: 0;">
+        <span>Match every term to its definition!</span>
+        <div>
+          <span style="margin-right: 12px; font-weight: 700; color: #fbbf24;">⏱️ <span id="matchTimer">0.0</span>s</span>
+          <button class="small secondary" onclick="startMatchGame()">Restart</button>
+        </div>
+      </div>
+      <div class="match-grid" id="matchGrid"></div>
+      <div id="matchWinMsg" class="hidden" style="text-align: center; margin-top: 20px;">
+        <h3 style="color: var(--success);">🎉 Board Cleared!</h3>
+        <p id="matchFinalTime" style="color: var(--text-muted); margin: 6px 0 14px;"></p>
+        <button onclick="startMatchGame()">Play Again</button>
+      </div>
+    </section>
+
+    <!-- MODE 4: Create / Bulk Import Deck -->
+    <section id="mode-create" class="card mode-panel">
+      <h3 style="margin-bottom: 8px;">Create a Custom Subject Deck</h3>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">
+        Enter a deck title and paste your reviewer notes using <strong>Term - Definition</strong> on each line (at least 4 items needed for quizzes).
+      </p>
+      <input type="text" id="newDeckTitle" placeholder="Subject Name (e.g., Data Structures & Algorithms)" />
+      <textarea id="bulkNotesInput" rows="7" placeholder="Stack - LIFO (Last In, First Out) linear data structure&#10;Queue - FIFO (First In, First Out) linear data structure&#10;Binary Search - O(log n) search algorithm on sorted arrays&#10;Hash Table - Data structure mapping keys to values via a hash function"></textarea>
+      <div class="controls-row">
+        <button class="secondary hidden" onclick="deleteCurrentDeck()" id="deleteDeckBtn">🗑️ Delete Current Deck</button>
+        <button onclick="saveNewDeck()">💾 Save & Study Deck</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="revscript.js"></script>
+</body>
+</html>
